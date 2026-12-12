@@ -1,0 +1,80 @@
+name: Native IV_HWADDR DMG
+
+on:
+  push:
+    branches: [poc/native-iv-hwaddr]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: native-iv-hwaddr-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  release-please:
+    if: github.ref == 'refs/heads/poc/native-iv-hwaddr'
+    permissions:
+      contents: write
+      issues: write
+      pull-requests: write
+    uses: chenwei791129/.github/.github/workflows/release-please.yml@c8d7c73161ad6d2921c78e9fd4096586072ab116
+    with:
+      target-branch: poc/native-iv-hwaddr
+      runs-on: ubuntu-24.04
+    secrets:
+      token: ${{ secrets.MY_RELEASE_PLEASE_TOKEN }}
+
+  build:
+    needs: release-please
+    runs-on: macos-15-intel
+    timeout-minutes: 90
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_26.0.1.app/Contents/Developer
+      BUILD_REF: ${{ needs.release-please.outputs.tag_name || github.sha }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.BUILD_REF }}
+          persist-credentials: false
+
+      - name: Install build tools
+        run: |
+          xcodebuild -version
+          brew install autoconf automake libtool
+
+      - name: Build Tunnelblick and verify the disk image
+        working-directory: tunnelblick
+        run: |
+          xcodebuild -project Tunnelblick.xcodeproj -target Tunnelblick \
+            -configuration Release SYMROOT="$PWD/build" OBJROOT="$PWD/build" \
+            CODE_SIGNING_ALLOWED=NO build
+          hdiutil verify build/Release/Signed/Tunnelblick.dmg
+          mkdir -p "$RUNNER_TEMP/native-iv-hwaddr"
+          cp build/Release/Signed/Tunnelblick.dmg \
+            "$RUNNER_TEMP/native-iv-hwaddr/Tunnelblick-${BUILD_REF}.dmg"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: tunnelblick-native-iv-hwaddr
+          path: ${{ runner.temp }}/native-iv-hwaddr/*.dmg
+          if-no-files-found: error
+          compression-level: 0
+
+  upload-release-asset:
+    needs: [release-please, build]
+    if: needs.release-please.outputs.release_created == 'true'
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: tunnelblick-native-iv-hwaddr
+      - name: Attach the DMG to the prerelease
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          RELEASE_TAG: ${{ needs.release-please.outputs.tag_name }}
+        run: gh release upload "$RELEASE_TAG" "Tunnelblick-${RELEASE_TAG}.dmg" --clobber

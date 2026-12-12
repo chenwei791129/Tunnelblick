@@ -1,0 +1,73 @@
+--- a/src/openvpn/ssl.c
++++ b/src/openvpn/ssl.c
+@@ -66,6 +66,10 @@
+ #include "memdbg.h"
+ #include "openvpn.h"
+ 
++#ifdef TARGET_DARWIN
++#include <SystemConfiguration/SystemConfiguration.h>
++#endif
++
+ #ifdef MEASURE_TLS_HANDSHAKE_STATS
+ 
+ static int tls_handshake_success; /* GLOBAL */
+@@ -1916,7 +1920,39 @@
+     str[len - 1] = '\0';
+     return str;
+ }
++
++#ifdef TARGET_DARWIN
++#define HWADDR_STRING_SIZE 18
++
++static bool
++get_native_hwaddr(const char *iface, char mac[HWADDR_STRING_SIZE])
++{
++    CFArrayRef interfaces = SCNetworkInterfaceCopyAll();
++    if (!interfaces)
++    {
++        return false;
++    }
+ 
++    bool found = false;
++    for (CFIndex i = 0; i < CFArrayGetCount(interfaces); ++i)
++    {
++        SCNetworkInterfaceRef interface = CFArrayGetValueAtIndex(interfaces, i);
++        CFStringRef name = SCNetworkInterfaceGetBSDName(interface);
++        char bsd_name[IFNAMSIZ];
++        if (name && CFStringGetCString(name, bsd_name, sizeof(bsd_name), kCFStringEncodingASCII)
++            && strcmp(bsd_name, iface) == 0)
++        {
++            CFStringRef address = SCNetworkInterfaceGetHardwareAddressString(interface);
++            found = address && CFStringGetLength(address) == HWADDR_STRING_SIZE - 1
++                    && CFStringGetCString(address, mac, HWADDR_STRING_SIZE, kCFStringEncodingASCII);
++            break;
++        }
++    }
++    CFRelease(interfaces);
++    return found;
++}
++#endif
++
+ /**
+  * Prepares the IV_ and UV_ variables that are part of the
+  * exchange to signal the peer's capabilities. The amount
+@@ -2044,10 +2080,19 @@
+             /* push mac addr */
+             struct route_gateway_info rgi;
+             get_default_gateway(&rgi, 0, session->opt->net_ctx);
++#ifdef TARGET_DARWIN
++            /* Do not report the current link address, which may be a private Wi-Fi address. */
++            char mac[HWADDR_STRING_SIZE];
++            if ((rgi.flags & RGI_IFACE_DEFINED) && get_native_hwaddr(rgi.iface, mac))
++            {
++                buf_printf(&out, "IV_HWADDR=%s\n", mac);
++            }
++#else
+             if (rgi.flags & RGI_HWADDR_DEFINED)
+             {
+                 buf_printf(&out, "IV_HWADDR=%s\n", format_hex_ex(rgi.hwaddr, 6, 0, 1, ":", &gc));
+             }
++#endif
+             buf_printf(&out, "IV_SSL=%s\n", get_ssl_library_version());
+ #if defined(_WIN32)
+             buf_printf(&out, "IV_PLAT_VER=%s\n", win32_version_string(&gc));

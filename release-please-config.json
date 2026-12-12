@@ -1,0 +1,14 @@
+{
+  "$schema": "https://raw.githubusercontent.com/googleapis/release-please/main/schemas/config.json",
+  "bootstrap-sha": "b11e19954e83eeae419fc60b1e30ab8078ce92c5",
+  "packages": {
+    ".": {
+      "release-type": "simple",
+      "component": "native-iv-hwaddr",
+      "include-component-in-tag": true,
+      "initial-version": "0.1.0",
+      "changelog-path": "CHANGELOG-native-iv-hwaddr.md",
+      "prerelease": true
+    }
+  }
+}

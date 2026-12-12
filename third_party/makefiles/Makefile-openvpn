@@ -123,6 +123,10 @@ built-openvpn: built-openvpn-prepare built-lzo built-lz4 built-pkcs11-helper bui
                     exit 255 ; \
                 fi ; \
                 if [ "$$build_it" = true ] ; then \
+                    openvpn_libs="" ; \
+                    if [ "$$openvpn_name" = "openvpn-2.7.10" ] ; then \
+                        openvpn_libs="-framework SystemConfiguration -framework CoreFoundation" ; \
+                    fi ; \
                     for a in $$target_archs ; do \
                         if [ -e "$${ssl_staging_dir}_$$a" ] ; then \
                             echo "Making $$openvpn_name with $$ssl_name for $$a" ; \
@@ -158,6 +162,7 @@ built-openvpn: built-openvpn-prepare built-lzo built-lz4 built-pkcs11-helper bui
                                     OPENSSL_CRYPTO_LIBS="$${ssl_staging_dir}_$$a/lib/libcrypto.a -lz" \
                                     PKCS11_HELPER_CFLAGS="-I$(PKCS11_STAGING_DIR)_$$a/include/" \
                                     PKCS11_HELPER_LIBS="-L$(PKCS11_STAGING_DIR)_$$a/lib -lpkcs11-helper" \
+                                    LIBS="$$openvpn_libs" \
                                     OS_VERSION=$$(uname -r) \
                                     ./configure \
                                         --build="$$TB_CONFIGURE_BUILD" \
@@ -179,6 +184,7 @@ built-openvpn: built-openvpn-prepare built-lzo built-lz4 built-pkcs11-helper bui
                                     OPENSSL_LIBS="$${ssl_staging_dir}_$$a/lib/libssl.a -lz $${ssl_staging_dir}_$$a/lib/libcrypto.a -lz" \
                                     OPENSSL_SSL_LIBS="$${ssl_staging_dir}_$$a/lib/libssl.a" \
                                     OPENSSL_CRYPTO_LIBS="$${ssl_staging_dir}_$$a/lib/libcrypto.a -lz" \
+                                    LIBS="$$openvpn_libs" \
                                     OS_VERSION=$$(uname -r) \
                                     ./configure \
                                         --build="$$TB_CONFIGURE_BUILD" \
