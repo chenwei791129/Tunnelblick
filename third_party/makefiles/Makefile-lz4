@@ -48,7 +48,7 @@ built-lz4:
 		CC=$(CC)                                                    \
 		CFLAGS="$(CFLAGS) -arch $$a"                                \
 		PREFIX=$(LZ4_STAGING_DIR)_$$a                               \
-		$(MAKE);                                                    \
+		$(MAKE) JCC_ERRATUM=0 || exit $$?;                          \
                                                                     \
 		echo "THIRD_PARTY: Installing LZ4 for $$a:" ;               \
                                                                     \
@@ -59,8 +59,10 @@ built-lz4:
                                                                     \
 		echo "THIRD_PARTY:      PREFIX=$(LZ4_STAGING_DIR)_$$a" ;    \
 		echo "THIRD_PARTY:      $(MAKE)  install;" ;                \
+		CC=$(CC)                                                    \
+		CFLAGS="$(CFLAGS) -arch $$a"                                \
 		PREFIX=$(LZ4_STAGING_DIR)_$$a                               \
-		$(MAKE) install;                                            \
+		$(MAKE) JCC_ERRATUM=0 install || exit $$?;                  \
                                                                     \
         rm -fR $(LZ4_STAGING_DIR)_$$a/lib/*.dylib ;                 \
                                                                     \
