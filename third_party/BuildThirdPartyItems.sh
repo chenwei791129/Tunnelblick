@@ -74,8 +74,7 @@ if [ $TB_CAN_BUILD_ARM = 0 ] ; then
     fi
 else
     if [ $TB_CAN_BUILD_X86_64 = 0 ] ; then
-        echo "warning: Building only for Apple Silicon. ARCHS_STANDARD = '${ARCHS_STANDARD}'"
-        exit 1
+        echo "Building only for Apple Silicon. ARCHS_STANDARD = '${ARCHS_STANDARD}'"
     else
         echo "Building for both Intel and Apple Silicon. ARCHS_STANDARD = '${ARCHS_STANDARD}'"
     fi
@@ -101,6 +100,6 @@ if [ ! -e do-not-clean ] ; then
   make clean
 fi
 
-make
+make || exit $?
 
 touch do-not-clean
