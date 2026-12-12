@@ -1,0 +1,111 @@
+name: Fixed IV_HWADDR DMG
+
+on:
+  push:
+    branches: [poc/fixed-iv-hwaddr]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: fixed-iv-hwaddr-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  release-please:
+    if: github.ref == 'refs/heads/poc/fixed-iv-hwaddr'
+    permissions:
+      contents: write
+      issues: write
+      pull-requests: write
+    # yamllint disable-line rule:line-length
+    uses: chenwei791129/.github/.github/workflows/release-please.yml@c8d7c73161ad6d2921c78e9fd4096586072ab116
+    with:
+      target-branch: poc/fixed-iv-hwaddr
+      runs-on: ubuntu-24.04
+    secrets:
+      token: ${{ secrets.MY_RELEASE_PLEASE_TOKEN }}
+
+  build:
+    needs: release-please
+    runs-on: macos-15-intel
+    timeout-minutes: 90
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_26.0.1.app/Contents/Developer
+      BUILD_REF: ${{ needs.release-please.outputs.tag_name || github.sha }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.BUILD_REF }}
+          persist-credentials: false
+
+      - name: Install build tools
+        run: |
+          xcodebuild -version
+          brew install autoconf libtool
+          cd "$RUNNER_TEMP"
+          curl -fsSLO https://ftp.gnu.org/gnu/automake/automake-1.16.5.tar.xz
+          sha=f01d58cd6d9d77fbdca9eb4bbd5ead1988228fdb73d6f7a201f5f8d6b118b469
+          echo "$sha  automake-1.16.5.tar.xz" | shasum -a 256 -c
+          tar -xf automake-1.16.5.tar.xz
+          cd automake-1.16.5
+          ./configure --prefix="$RUNNER_TEMP/autotools"
+          make -j "$(sysctl -n hw.ncpu)"
+          make install
+          echo "$RUNNER_TEMP/autotools/bin" >> "$GITHUB_PATH"
+
+      - name: Build Tunnelblick and verify the disk image
+        working-directory: tunnelblick
+        run: |
+          xcodebuild -project Tunnelblick.xcodeproj -target Tunnelblick \
+            -configuration Release SYMROOT="$PWD/build" OBJROOT="$PWD/build" \
+            ARCHS=arm64 ARCHS_STANDARD=arm64 CODE_SIGNING_ALLOWED=NO build
+          dmg=build/Release/Signed/Tunnelblick.dmg
+          hdiutil verify "$dmg"
+          mountpoint=$(mktemp -d)
+          hdiutil attach -readonly -nobrowse -mountpoint "$mountpoint" "$dmg"
+          trap 'hdiutil detach "$mountpoint"; rmdir "$mountpoint"' EXIT
+          app="$mountpoint/Tunnelblick.app/Contents"
+          test "$(lipo -archs "$app/MacOS/Tunnelblick")" = arm64
+          shopt -s nullglob
+          patched=("$app"/Resources/openvpn/openvpn-2.7.10-*/openvpn)
+          if [ "${#patched[@]}" -eq 0 ]; then
+            echo '::error::The DMG does not contain OpenVPN 2.7.10.'
+            exit 1
+          fi
+          for binary in "$app"/Resources/openvpn/*/openvpn; do
+            test "$(lipo -archs "$binary")" = arm64
+          done
+          for binary in "${patched[@]}"; do
+            strings "$binary" | grep -Fx "IV_HWADDR=02:00:00:00:00:01"
+          done
+          mkdir -p "$RUNNER_TEMP/fixed-iv-hwaddr"
+          cp build/Release/Signed/Tunnelblick.dmg \
+            "$RUNNER_TEMP/fixed-iv-hwaddr/Tunnelblick-${BUILD_REF}.dmg"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: tunnelblick-fixed-iv-hwaddr
+          path: ${{ runner.temp }}/fixed-iv-hwaddr/*.dmg
+          if-no-files-found: error
+          compression-level: 0
+
+  upload-release-asset:
+    needs: [release-please, build]
+    if: needs.release-please.outputs.release_created == 'true'
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: tunnelblick-fixed-iv-hwaddr
+      - name: Attach the DMG to the prerelease
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          RELEASE_TAG: ${{ needs.release-please.outputs.tag_name }}
+        run: |
+          gh release upload "$RELEASE_TAG" "Tunnelblick-${RELEASE_TAG}.dmg" \
+            --clobber
