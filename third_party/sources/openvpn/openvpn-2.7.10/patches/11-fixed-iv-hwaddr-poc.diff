@@ -1,0 +1,16 @@
+--- a/src/openvpn/ssl.c
++++ b/src/openvpn/ssl.c
+@@ -2042,11 +2042,6 @@
+         if (session->opt->push_peer_info_detail > 2)
+         {
+-            /* push mac addr */
+-            struct route_gateway_info rgi;
+-            get_default_gateway(&rgi, 0, session->opt->net_ctx);
+-            if (rgi.flags & RGI_HWADDR_DEFINED)
+-            {
+-                buf_printf(&out, "IV_HWADDR=%s\n", format_hex_ex(rgi.hwaddr, 6, 0, 1, ":", &gc));
+-            }
++            /* shortcut: shared test MAC for the PoC; remove before shipping. */
++            buf_printf(&out, "IV_HWADDR=02:00:00:00:00:01\n");
+             buf_printf(&out, "IV_SSL=%s\n", get_ssl_library_version());
+ #if defined(_WIN32)
