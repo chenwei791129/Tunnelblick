@@ -1,6 +1,6 @@
 --- a/src/openvpn/ssl.c
 +++ b/src/openvpn/ssl.c
-@@ -2042,11 +2042,6 @@
+@@ -2042,11 +2042,9 @@
          if (session->opt->push_peer_info_detail > 2)
          {
 -            /* push mac addr */
@@ -10,7 +10,10 @@
 -            {
 -                buf_printf(&out, "IV_HWADDR=%s\n", format_hex_ex(rgi.hwaddr, 6, 0, 1, ":", &gc));
 -            }
-+            /* shortcut: shared test MAC for the PoC; remove before shipping. */
-+            buf_printf(&out, "IV_HWADDR=02:00:00:00:00:01\n");
++            const char *mac = getenv("TB_PEER_HWADDR");
++            if (mac && strlen(mac) == 17 && strspn(mac, "0123456789abcdef:") == 17)
++            {
++                buf_printf(&out, "IV_HWADDR=%s\n", mac);
++            }
              buf_printf(&out, "IV_SSL=%s\n", get_ssl_library_version());
  #if defined(_WIN32)

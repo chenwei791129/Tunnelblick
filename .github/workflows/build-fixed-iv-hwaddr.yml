@@ -43,6 +43,8 @@ jobs:
       - name: Install build tools
         run: |
           xcodebuild -version
+          clang -Wall -Werror tests/peer-address.c -o "$RUNNER_TEMP/test-id"
+          "$RUNNER_TEMP/test-id"
           brew install autoconf libtool
           cd "$RUNNER_TEMP"
           curl -fsSLO https://ftp.gnu.org/gnu/automake/automake-1.16.5.tar.xz
@@ -78,7 +80,11 @@ jobs:
             test "$(lipo -archs "$binary")" = arm64
           done
           for binary in "${patched[@]}"; do
-            strings "$binary" | grep -Fx "IV_HWADDR=02:00:00:00:00:01"
+            strings "$binary" | grep -Fx TB_PEER_HWADDR
+            strings "$binary" | grep -F 'IV_HWADDR=%s'
+            if strings "$binary" | grep -F 'IV_HWADDR=02:00:00:00:00:01'; then
+              exit 1
+            fi
           done
           mkdir -p "$RUNNER_TEMP/fixed-iv-hwaddr"
           cp build/Release/Signed/Tunnelblick.dmg \

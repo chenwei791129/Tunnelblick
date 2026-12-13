@@ -41,6 +41,7 @@
 #import "NSFileManager+TB.h"
 #import "NSString+TB.h"
 #import "NSTask+TB.h"
+#import "TBPeerAddress.h"
 
 
 //**************************************************************************************************************************
@@ -1151,6 +1152,15 @@ static int runAsRootWithConfigNameAndLocCodeAndManagementPasswordReturnOutput(NS
 
     int terminationStatus = 0;
 
+    NSDictionary * peerEnvironment = nil;
+    if (gUidOfUser != 0 && geteuid() == gUidOfUser && [thePath.lastPathComponent isEqualToString:@"openvpn"]) {
+        NSString * path = [gUserHome stringByAppendingPathComponent:@".tunnelblick/iv_hwaddr"];
+        char mac[18];
+        if (path && readPeerAddress(path.fileSystemRepresentation, mac)) {
+            peerEnvironment = @{@"TB_PEER_HWADDR": [NSString stringWithUTF8String:mac]};
+        }
+    }
+
     becomeRoot(@"working in runAsRootWithConfigNameAndLocCodeAndManagementPasswordReturnOutput");
     {
 
@@ -1197,7 +1207,7 @@ static int runAsRootWithConfigNameAndLocCodeAndManagementPasswordReturnOutput(NS
 
         [task setCurrentDirectoryPath: @"/private/tmp"];
 
-        [task setEnvironment: getSafeEnvironment(configName, configLocCode, nil)];
+        [task setEnvironment: getSafeEnvironment(configName, configLocCode, peerEnvironment)];
 
         NSError * error = nil;
         if (  ! [task tbLaunchAndWaitUntilDoneWithTerminationTimeout: terminationTimeout
