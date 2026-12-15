@@ -2,7 +2,7 @@ name: Fixed IV_HWADDR DMG
 
 on:
   push:
-    branches: [poc/fixed-iv-hwaddr]
+    branches: [release/fixed-iv-hwaddr]
   workflow_dispatch:
 
 permissions:
@@ -14,7 +14,7 @@ concurrency:
 
 jobs:
   release-please:
-    if: github.ref == 'refs/heads/poc/fixed-iv-hwaddr'
+    if: github.ref == 'refs/heads/release/fixed-iv-hwaddr'
     permissions:
       contents: write
       issues: write
@@ -22,7 +22,7 @@ jobs:
     # yamllint disable-line rule:line-length
     uses: chenwei791129/.github/.github/workflows/release-please.yml@c8d7c73161ad6d2921c78e9fd4096586072ab116
     with:
-      target-branch: poc/fixed-iv-hwaddr
+      target-branch: release/fixed-iv-hwaddr
       runs-on: ubuntu-24.04
     secrets:
       token: ${{ secrets.MY_RELEASE_PLEASE_TOKEN }}
