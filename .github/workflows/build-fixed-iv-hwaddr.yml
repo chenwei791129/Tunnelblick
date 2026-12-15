@@ -70,6 +70,10 @@ jobs:
           trap 'hdiutil detach "$mountpoint"; rmdir "$mountpoint"' EXIT
           app="$mountpoint/Tunnelblick.app/Contents"
           test "$(lipo -archs "$app/MacOS/Tunnelblick")" = arm64
+          # This fork must not offer upstream Tunnelblick updates.
+          if /usr/libexec/PlistBuddy -c 'Print :SUFeedURL' "$app/Info.plist"; then
+            exit 1
+          fi
           shopt -s nullglob
           patched=("$app"/Resources/openvpn/openvpn-2.7.10-*/openvpn)
           if [ "${#patched[@]}" -eq 0 ]; then

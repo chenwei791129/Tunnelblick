@@ -124,8 +124,6 @@
 	<false/>
 	<key>SUEnableSystemProfiling</key>
 	<false/>
-	<key>SUFeedURL</key>
-	<string>https://tunnelblick.net/appcast-v4.rss</string>
 	<key>SUPublicDSAKey</key>
 	<string>BFeHjAaJqOpbudoVGwTNrblK5eiyVdumGdj_ja4ddgjuon2NoGzzbWGn08bQ8_wyLjcn_YnThy-6GbXi-ghl9mY=</string>
 	<key>TBBuildTimestamp</key>
