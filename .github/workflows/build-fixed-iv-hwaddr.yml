@@ -40,6 +40,20 @@ jobs:
           ref: ${{ env.BUILD_REF }}
           persist-credentials: false
 
+      - name: Find the patched OpenVPN version
+        working-directory: third_party/sources/openvpn
+        run: |
+          # An upstream OpenVPN bump must fail until the fork patch moves to it.
+          patches=(openvpn-*/patches/11-*.diff)
+          newest=$(printf '%s\n' openvpn-*/ | sort -V | tail -n 1)
+          newest=${newest%/}
+          if [ "${#patches[@]}" -ne 1 ] ||
+            [ "${patches[0]%%/*}" != "$newest" ]; then
+            echo "::error::Move the fork patch to $newest only: ${patches[*]}"
+            exit 1
+          fi
+          echo "OPENVPN_VERSION=${newest#openvpn-}" >> "$GITHUB_ENV"
+
       - name: Install build tools
         run: |
           xcodebuild -version
@@ -75,9 +89,9 @@ jobs:
             exit 1
           fi
           shopt -s nullglob
-          patched=("$app"/Resources/openvpn/openvpn-2.7.10-*/openvpn)
+          patched=("$app/Resources/openvpn/openvpn-$OPENVPN_VERSION"-*/openvpn)
           if [ "${#patched[@]}" -eq 0 ]; then
-            echo '::error::The DMG does not contain OpenVPN 2.7.10.'
+            echo "::error::The DMG does not contain OpenVPN $OPENVPN_VERSION."
             exit 1
           fi
           for binary in "$app"/Resources/openvpn/*/openvpn; do

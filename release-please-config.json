@@ -8,7 +8,8 @@
       "include-component-in-tag": true,
       "initial-version": "0.1.0",
       "changelog-path": "CHANGELOG-fixed-iv-hwaddr.md",
-      "prerelease": true
+      "prerelease": true,
+      "versioning": "prerelease"
     }
   }
 }
