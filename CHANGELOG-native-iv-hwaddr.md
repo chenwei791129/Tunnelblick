@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.1.2](https://github.com/chenwei791129/Tunnelblick/compare/native-iv-hwaddr-v0.1.1...native-iv-hwaddr-v0.1.2) (2026-12-15)
+
+
+### Bug Fixes
+
+* stop offering upstream Tunnelblick updates ([dc68fce](https://github.com/chenwei791129/Tunnelblick/commit/dc68fce58d4ede87d838654e7403323a78630763))
+
 ## [0.1.1](https://github.com/chenwei791129/Tunnelblick/compare/native-iv-hwaddr-v0.1.0...native-iv-hwaddr-v0.1.1) (2026-12-12)
 
 
