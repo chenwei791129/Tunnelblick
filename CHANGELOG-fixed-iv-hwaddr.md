@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.1.1](https://github.com/chenwei791129/Tunnelblick/compare/fixed-iv-hwaddr-v0.1.0...fixed-iv-hwaddr-v0.1.1) (2026-12-15)
+
+
+### Bug Fixes
+
+* stop offering upstream Tunnelblick updates ([ca30a33](https://github.com/chenwei791129/Tunnelblick/commit/ca30a33a24a56f642ff01d758a04bd1da13404c1))
+
 ## 0.1.0 (2026-12-13)
 
 
