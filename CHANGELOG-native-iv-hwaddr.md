@@ -1,5 +1,12 @@
 # Changelog
 
+## [10.1.0-beta.6.fork.1](https://github.com/chenwei791129/Tunnelblick/compare/native-iv-hwaddr-v0.1.2...native-iv-hwaddr-v10.1.0-beta.6.fork.1) (2026-12-15)
+
+
+### Bug Fixes
+
+* **upstream:** sync Tunnelblick v10.1beta06 ([98c247f](https://github.com/chenwei791129/Tunnelblick/commit/98c247f132b9560c3512cd4b0ee2e208d4004729))
+
 ## [0.1.2](https://github.com/chenwei791129/Tunnelblick/compare/native-iv-hwaddr-v0.1.1...native-iv-hwaddr-v0.1.2) (2026-12-15)
 
 
