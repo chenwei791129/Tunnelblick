@@ -1,0 +1,83 @@
+name: Sync upstream release
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: sync-upstream-release
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+      actions: write
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - branch: release/fixed-iv-hwaddr
+            build: build-fixed-iv-hwaddr.yml
+          - branch: release/native-iv-hwaddr
+            build: build-native-iv-hwaddr.yml
+    env:
+      BRANCH: ${{ matrix.branch }}
+      BUILD: ${{ matrix.build }}
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+
+      - name: Test tag-to-version mapping
+        run: .github/scripts/upstream-version.sh --self-test
+
+      - name: Find latest upstream release tag on main
+        run: |
+          # Private namespace: upstream refs never mix with the fork's own.
+          git fetch --no-tags https://github.com/Tunnelblick/Tunnelblick.git \
+            '+refs/tags/*:refs/upstream-tags/*' \
+            '+refs/heads/main:refs/upstream/main'
+          # Sync fork merges make the fork side the first parent; walk
+          # upstream's first-parent line so stable-branch tags are skipped.
+          base=$(git merge-base HEAD refs/upstream/main)
+          refs=$(git log --first-parent --format=%D \
+            --decorate-refs='refs/upstream-tags/v*' "$base")
+          tag=$(grep -m1 . <<<"$refs")
+          tag=${tag#refs/upstream-tags/}
+          version=$(.github/scripts/upstream-version.sh "$tag")
+          echo "Upstream $tag -> $version"
+          echo "TAG=$tag" >> "$GITHUB_ENV"
+          echo "VERSION=$version" >> "$GITHUB_ENV"
+
+      - name: Merge tag into ${{ matrix.branch }}
+        run: |
+          git switch -c "$BRANCH" "origin/$BRANCH"
+          if git merge-base --is-ancestor "refs/upstream-tags/$TAG" HEAD; then
+            echo "$BRANCH already contains $TAG"
+            exit 0
+          fi
+          git config user.name 'github-actions[bot]'
+          git config user.email \
+            '41898282+github-actions[bot]@users.noreply.github.com'
+          if ! git merge --no-ff \
+            -m "fix(upstream): sync Tunnelblick $TAG" \
+            -m "Release-As: $VERSION" "refs/upstream-tags/$TAG"; then
+            git merge --abort
+            echo "::error::Merge conflict: $TAG into $BRANCH"
+            exit 1
+          fi
+          git push origin "HEAD:refs/heads/$BRANCH"
+          # github.token pushes do not trigger workflows; dispatch does.
+          gh workflow run "$BUILD" --ref "$BRANCH" || {
+            echo "::error::Pushed, but dispatch failed: run $BUILD on $BRANCH" \
+              "manually from the Actions tab (re-runs skip merged tags)"
+            exit 1
+          }
