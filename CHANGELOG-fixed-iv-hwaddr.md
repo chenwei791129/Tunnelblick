@@ -1,5 +1,12 @@
 # Changelog
 
+## [10.1.0-beta.6.fork.1](https://github.com/chenwei791129/Tunnelblick/compare/fixed-iv-hwaddr-v0.1.1...fixed-iv-hwaddr-v10.1.0-beta.6.fork.1) (2026-12-15)
+
+
+### Bug Fixes
+
+* **upstream:** sync Tunnelblick v10.1beta06 ([44be631](https://github.com/chenwei791129/Tunnelblick/commit/44be631325e30dd664c801db0ea8987ee57c3189))
+
 ## [0.1.1](https://github.com/chenwei791129/Tunnelblick/compare/fixed-iv-hwaddr-v0.1.0...fixed-iv-hwaddr-v0.1.1) (2026-12-15)
 
 
