@@ -154,15 +154,14 @@ TBSYNTHESIZE_OBJECT_GET(retain, TBButton *, authenticateOnConnectCheckbox)
 
 -(void) setConfigurationName: (NSString *) newName {
     
-    if (  ! [configurationName isEqualToString: newName]  ) {
+    // Moving between private and shared replaces the connection but keeps its name.
+    VPNConnection * newConnection = (newName ? [gMC connectionForDisplayName: newName] : nil);
+    if (   connection != newConnection
+        || ! [configurationName isEqualToString: newName]  ) {
+        [newName retain];
         [configurationName release];
-        configurationName = [newName retain];
-		
-		if (  newName  ) {
-			[self setConnection: [gMC connectionForDisplayName: configurationName]];
-		} else {
-			[self setConnection: nil];
-		}
+        configurationName = newName;
+        [self setConnection: newConnection];
 		
 		if (  showingSettingsSheet  ) {
 			[self initializeStaticContent];
@@ -476,6 +475,7 @@ TBSYNTHESIZE_OBJECT_GET(retain, TBButton *, authenticateOnConnectCheckbox)
         [super showWindow: self];
     } else {
         showingSettingsSheet = TRUE;
+        [self setupHardwareAddressCheckbox];
     }
     
     [[self window] display];
@@ -635,6 +635,14 @@ TBSYNTHESIZE_OBJECT_GET(retain, TBButton *, authenticateOnConnectCheckbox)
 														   @"<p><strong>This checkbox is disabled</strong> for Tun configurations.</p>",
 														   @"HTML info for the 'Enable IPv6 (tap only)' checkbox."))];
     
+    [useHardwareAddressCheckbox
+     setTitle: NSLocalizedString(@"Use the hardware MAC address for IV_HWADDR", @"Checkbox name")
+    infoTitle: attributedStringFromHTML(NSLocalizedString(@"<p>With push-peer-info enabled, this sends the hardware MAC address of the default route’s network interface to the VPN server instead of the current address.</p>\n"
+                                                          @"<p><strong>Privacy:</strong> This lets the server recognize your device across networks. It does not change your Private Wi-Fi Address setting.</p>\n"
+                                                          @"<p>Select one configuration at a time. Changes take effect after disconnecting and connecting again.</p>\n"
+                                                          @"<p>This option is not available for connections made when the computer starts. If you edit or replace the configuration file, check this box again.</p>",
+                                                          @"HTML info for the hardware MAC address checkbox."))];
+
 	[keepConnectedCheckbox
 	  setTitle: NSLocalizedString(@"Keep connected", @"Checkbox name")
 	 infoTitle: attributedStringFromHTML(NSLocalizedString(@"<p><strong>When checked</strong>, if OpenVPN exits unexpectedly (crashes), Tunnelblick will attempt to connect the VPN again.</p>\n"
@@ -849,6 +857,7 @@ TBSYNTHESIZE_OBJECT_GET(retain, TBButton *, authenticateOnConnectCheckbox)
     [useRouteUpInsteadOfUpCheckbox         setEnabled: NO];
     [enableIpv6OnTapCheckbox               setEnabled: NO];
     [keepConnectedCheckbox                 setEnabled: NO];
+    [useHardwareAddressCheckbox            setEnabled: NO];
     
     [loadTunPopUpButton                    setEnabled: NO];
     [loadTapPopUpButton                    setEnabled: NO];
@@ -984,6 +993,7 @@ TBSYNTHESIZE_OBJECT_GET(retain, TBButton *, authenticateOnConnectCheckbox)
     [self setupFlushDNSCheckbox];
 	[self setupAllowManualNetworkSettingsOverrideCheckbox];
     [self setupKeepConnectedCheckbox];
+    [self setupHardwareAddressCheckbox];
     [self setupEnableIpv6OnTapCheckbox];
     [self setupPrependDomainNameCheckbox];
     [self setupDisconnectOnSleepCheckbox];
@@ -1377,6 +1387,34 @@ TBSYNTHESIZE_OBJECT_GET(retain, TBButton *, authenticateOnConnectCheckbox)
 																				   inverted: NO];
 }
 
+
+-(BOOL) canChangeHardwareAddressPreference {
+    if (   ! connection
+        || ! [gMC.logScreen oneConfigurationIsSelected]
+        || ! [TBOperationQueue shouldUIBeEnabledForDisplayName: configurationName]
+        || ! [gTbDefaults canChangeValueForKey: [configurationName stringByAppendingString: HARDWARE_ADDRESS_CONSENT_SUFFIX]]  ) {
+        return NO;
+    }
+
+    // A system startup connection cannot use an individual user's consent.
+    BOOL connectsOnSystemStart = (   [connection launchdPlistWillConnectOnSystemStart]
+                                  || (   [gTbDefaults boolForKey: [configurationName stringByAppendingString: @"autoConnect"]]
+                                      && [gTbDefaults boolForKey: [configurationName stringByAppendingString: @"-onSystemStart"]]  ));
+    return ! connectsOnSystemStart;
+}
+
+-(void) setupHardwareAddressCheckbox {
+    BOOL enabled = [self canChangeHardwareAddressPreference];
+    [useHardwareAddressCheckbox setEnabled: enabled];
+    [useHardwareAddressCheckbox setState: ((enabled && [connection useHardwareAddress]) ? NSOnState : NSOffState)];
+}
+
+-(IBAction) useHardwareAddressCheckboxWasClicked: (NSButton *) sender {
+    if (  ! [gMC doingSetupOfUI] && [self canChangeHardwareAddressPreference]  ) {
+        [connection setUseHardwareAddress: ([sender state] == NSOnState)];
+    }
+    [self setupHardwareAddressCheckbox];
+}
 
 -(IBAction) keepConnectedCheckboxWasClicked: (NSButton *) sender {
     [gMC setBooleanPreferenceForSelectedConnectionsWithKey: @"-keepConnected"

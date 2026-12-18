@@ -104,6 +104,7 @@
 -(void) monitorNetworkForChangesCheckboxChangedForConnection: (VPNConnection *) theConnection;
 -(void) setupAppearanceConnectionWindowScreenButton;
 -(void) setupInstallOrUninstallKextsButton;
+-(BOOL) oneConfigurationIsSelected;
 -(void) rawSetWhenToConnect;
 
 // Used by LogDisplay to scroll to the current point in the log

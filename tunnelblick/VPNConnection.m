@@ -137,6 +137,48 @@ TBPROPERTY(          NSMutableArray *,         messagesIfConnectionFails,       
                                        credentialsGroup: group];
 }
 
+-(NSArray *) hardwareAddressConsentForCurrentFile {
+
+    // Bind consent to this installation and revision, not just a reusable configuration name.
+    NSString * path = (  [[configPath pathExtension] isEqualToString: @"tblk"]
+                       ? configPathFromTblkPath(configPath)
+                       : configPath);
+    if (  ! path  ) {
+        return nil;
+    }
+    NSDictionary * attributes = [gFileMgr tbFileAttributesAtPath: path traverseLink: NO];
+    NSNumber * fileNumber = [attributes objectForKey: NSFileSystemFileNumber];
+    NSDate * modified = [attributes fileModificationDate];
+    if (  ! fileNumber || ! modified  ) {
+        return nil;
+    }
+    // A private file can be edited in place with its modification time preserved.
+    if (  [path hasPrefix: [gPrivatePath stringByAppendingString: @"/"]]  ) {
+        NSString * hash = sha256HexStringForData([gFileMgr contentsAtPath: path]);
+        return ([hash length] ? @[fileNumber, modified, hash] : nil);
+    }
+    return @[fileNumber, modified];
+}
+
+-(BOOL) useHardwareAddress {
+
+    // Only an exact, local user preference can grant consent, never a wildcard or forced value.
+    NSString * key = [displayName stringByAppendingString: HARDWARE_ADDRESS_CONSENT_SUFFIX];
+    id consent = [gTbDefaults localObjectForKey: key];
+    return (  consent && [consent isEqual: [self hardwareAddressConsentForCurrentFile]]  );
+}
+
+-(void) setUseHardwareAddress: (BOOL) useHardwareAddress {
+
+    NSString * key = [displayName stringByAppendingString: HARDWARE_ADDRESS_CONSENT_SUFFIX];
+    NSArray * consent = (useHardwareAddress ? [self hardwareAddressConsentForCurrentFile] : nil);
+    if (  consent  ) {
+        [gTbDefaults setObject: consent forKey: key];
+    } else {
+        [gTbDefaults removeObjectForKey: key];
+    }
+}
+
 -(void) reloadPreferencesFromTblk {
 
     // If a package, set preferences that haven't been defined yet or that should always be set
@@ -146,6 +188,10 @@ TBPROPERTY(          NSMutableArray *,         messagesIfConnectionFails,       
         NSString * key;
         NSEnumerator * e = [infoDict keyEnumerator];
         while (  (key = [e nextObject])  ) {
+            // An imported configuration must not opt the user into sharing a persistent identifier.
+            if (  [key hasSuffix: HARDWARE_ADDRESS_CONSENT_SUFFIX]  ) {
+                continue;
+            }
             if (  [key hasPrefix: @"TBPreference"]  ) {
                 NSString * preferenceKey = [displayName stringByAppendingString: [key substringFromIndex: [@"TBPreference" length]]];
                 if (  ! [gTbDefaults preferenceExistsForKey: preferenceKey]  ) {
@@ -2918,6 +2964,9 @@ static pthread_mutex_t areConnectingMutex = PTHREAD_MUTEX_INITIALIZER;
     if (   forNow
         && ( ! onsystemStart )  ) {
         bitMask = bitMask | OPENVPNSTART_NOT_WHEN_COMPUTER_STARTS;
+        if (  [self useHardwareAddress]  ) {
+            bitMask = bitMask | OPENVPNSTART_USE_HARDWARE_ADDRESS;
+        }
     }
 
     [self setBit: OPENVPNSTART_RESTORE_ON_WINS_RESET				inMask: &bitMask ifConnectionPreference: @"-doNotRestoreOnWinsReset"						inverted: YES defaultTo: NO];

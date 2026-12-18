@@ -66,6 +66,7 @@ typedef enum {
 	IBOutlet TBButton        * useRouteUpInsteadOfUpCheckbox;
     IBOutlet TBButton        * enableIpv6OnTapCheckbox;
 	IBOutlet TBButton        * keepConnectedCheckbox;
+	IBOutlet TBButton        * useHardwareAddressCheckbox;
 	
 	IBOutlet TBPopUpButton	     * loadTunPopUpButton;
 	IBOutlet NSMenuItem          * loadTunAutomaticallyMenuItem;
@@ -216,12 +217,14 @@ typedef enum {
 -(void) updateStaticContentSetupSettingsAndBringToFront;
 
 -(void) setupSettingsFromPreferences;
+-(void) setupHardwareAddressCheckbox;
 
 // Methods for Connecting tab
 -(IBAction) authenticateOnConnectWasClicked:                        (NSButton *) sender;
 -(IBAction) flushDnsCacheCheckboxWasClicked:                        (NSButton *) sender;
 -(IBAction) allowManualNetworkSettingsOverrideCheckboxWasClicked:   (NSButton *) sender;
 -(IBAction) keepConnectedCheckboxWasClicked:                        (NSButton *) sender;
+-(IBAction) useHardwareAddressCheckboxWasClicked:                   (NSButton *) sender;
 -(IBAction) enableIpv6OnTapCheckboxWasClicked:                      (NSButton *) sender;
 -(IBAction) useRouteUpInsteadOfUpCheckboxWasClicked:                (NSButton *) sender;
 -(IBAction) prependDomainNameCheckboxWasClicked:                    (NSButton *) sender;

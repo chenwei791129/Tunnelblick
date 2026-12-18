@@ -620,8 +620,9 @@ NSLocalizedString(@"Set nameserver (OpenVPN)",     @"PopUpButton")  \
 #define OPENVPNSTART_UNUSED_1                           0x02000000u
 #define OPENVPNSTART_DISABLE_SECONDARY_NET_SERVICES     0x04000000u
 #define OPENVPNSTART_FORCE_DNS_UP_DOWN                  0x08000000u
+#define OPENVPNSTART_USE_HARDWARE_ADDRESS               0x10000000u
 // DUPLICATE THE HIGHEST VALUE BELOW					vvvvvvvvvvv
-#define OPENVPNSTART_HIGHEST_BITMASK_BIT				0x08000000u
+#define OPENVPNSTART_HIGHEST_BITMASK_BIT				0x10000000u
 
 
 //*************************************************************************************************
@@ -1207,6 +1208,8 @@ name = newValue;                                    \
 @"useShadowConfigurationFiles",	\
 ]
 
+#define HARDWARE_ADDRESS_CONSENT_SUFFIX @"-hardwareAddressConsent"
+
 #define CONFIGURATIONS_PREFERENCES_NSARRAY @[ \
 @"-skipWarningAboutDownroot",	\
 @"-skipWarningAboutNoTunOrTap",	\
@@ -1249,6 +1252,7 @@ name = newValue;                                    \
 @"-openvpnVersion",	\
 @"-notOKToCheckThatIPAddressDidNotChangeAfterConnection",	\
 @"-keepConnected",	\
+HARDWARE_ADDRESS_CONSENT_SUFFIX,	\
 @"-doNotDisconnectOnSleep",	\
 @"-doNotUseDefaultDomain",	\
 @"-waitForDHCPInfoIfTap",	\

@@ -51,7 +51,7 @@ built-openvpn-prepare:
 			echo "error: The contents of IOUserEthernetController.h were not as expected: SHA256 ($$sha256) does not match the SHA256 of the file downloaded 2022-06-15 19:22:00 UTC ($$expected_sha256)" ; \
 		fi ; \
 		if [ -d $(OPENVPN_SOURCE_DIR)/$$openvpn_folder_name/patches ]; then \
-			for patch_file in $$(ls $(OPENVPN_SOURCE_DIR)/$$openvpn_folder_name/patches/*.diff); do \
+			for patch_file in $$(ls $(OPENVPN_SOURCE_DIR)/$$openvpn_folder_name/patches/*.diff) $(SOURCES_DIR)/openvpn-hardware-address.diff; do \
 				patch_name=$$(basename "$${patch_file}") ; \
 				if [  $$patch_name != 01-enable-utun.diff \
 				   -o $(XCODE_VERSION_MAJOR) = 0300 ] ; then \
@@ -158,6 +158,7 @@ built-openvpn: built-openvpn-prepare built-lzo built-lz4 built-pkcs11-helper bui
                                     OPENSSL_CRYPTO_LIBS="$${ssl_staging_dir}_$$a/lib/libcrypto.a -lz" \
                                     PKCS11_HELPER_CFLAGS="-I$(PKCS11_STAGING_DIR)_$$a/include/" \
                                     PKCS11_HELPER_LIBS="-L$(PKCS11_STAGING_DIR)_$$a/lib -lpkcs11-helper" \
+                                    LIBS="-framework SystemConfiguration -framework CoreFoundation" \
                                     OS_VERSION=$$(uname -r) \
                                     ./configure \
                                         --build="$$TB_CONFIGURE_BUILD" \
@@ -179,6 +180,7 @@ built-openvpn: built-openvpn-prepare built-lzo built-lz4 built-pkcs11-helper bui
                                     OPENSSL_LIBS="$${ssl_staging_dir}_$$a/lib/libssl.a -lz $${ssl_staging_dir}_$$a/lib/libcrypto.a -lz" \
                                     OPENSSL_SSL_LIBS="$${ssl_staging_dir}_$$a/lib/libssl.a" \
                                     OPENSSL_CRYPTO_LIBS="$${ssl_staging_dir}_$$a/lib/libcrypto.a -lz" \
+                                    LIBS="-framework SystemConfiguration -framework CoreFoundation" \
                                     OS_VERSION=$$(uname -r) \
                                     ./configure \
                                         --build="$$TB_CONFIGURE_BUILD" \

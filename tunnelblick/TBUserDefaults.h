@@ -58,6 +58,7 @@
 -(BOOL) boolForKey:                 (NSString *)        key;
 
 -(id)   objectForKey:               (NSString *)        key;
+-(id)   localObjectForKey:          (NSString *)        key;
 
 -(void) setBool:                    (BOOL)              value
          forKey:                    (NSString *)        key;

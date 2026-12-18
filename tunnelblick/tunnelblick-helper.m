@@ -343,6 +343,7 @@ static void printUsageMessageAndExitOpenvpnstart(void) {
 			"                            bit 22 is 1 to indicate that network access should be disabled after disconnecting\n"
 			"                            bit 23 is 1 to indicate that the primary network service should be reset after disconnecting unexpectedly\n"
 			"                            bit 24 is 1 to indicate that network access should be disabled after disconnecting unexpectedly\n"
+            "                            bit 28 is 1 to use the hardware MAC address for IV_HWADDR\n"
             "                            Note: Bits 2 and 3 are ignored by the start subcommand (for which foo.tun and foo.tap are unloaded only as needed)\n\n"
 
             "leasewatchOptions is a string containing characters indicating options for leasewatch.\n\n"
@@ -1125,6 +1126,7 @@ static int runAsRootWithConfigNameAndLocCodeAndManagementPasswordReturnOutput(NS
                                                                               NSString      * configName,
                                                                               unsigned        configLocCode,
                                                                               NSString      * managementPassword,
+                                                                              NSDictionary  * additionalEnvironment,
                                                                               NSString     ** stdOutPtr,
                                                                               NSString     ** stdErrPtr,
                                                                               NSTimeInterval  terminationTimeout,
@@ -1197,7 +1199,7 @@ static int runAsRootWithConfigNameAndLocCodeAndManagementPasswordReturnOutput(NS
 
         [task setCurrentDirectoryPath: @"/private/tmp"];
 
-        [task setEnvironment: getSafeEnvironment(configName, configLocCode, nil)];
+        [task setEnvironment: getSafeEnvironment(configName, configLocCode, additionalEnvironment)];
 
         NSError * error = nil;
         if (  ! [task tbLaunchAndWaitUntilDoneWithTerminationTimeout: terminationTimeout
@@ -1231,24 +1233,24 @@ static int runAsRootWithConfigNameAndLocCodeAndManagementPasswordReturnOutput(NS
 // stdout pipe open and the daemon's drain never ends.
 static int runScriptAsRootWithConfigNameAndLocCode(NSString * thePath, NSArray * theArguments, mode_t permissions, NSString * configName, unsigned configLocCode) {
 
-    return runAsRootWithConfigNameAndLocCodeAndManagementPasswordReturnOutput(thePath, theArguments, permissions, configName, configLocCode, nil, nil, nil, 15.0, 20.0);
+    return runAsRootWithConfigNameAndLocCodeAndManagementPasswordReturnOutput(thePath, theArguments, permissions, configName, configLocCode, nil, nil, nil, nil, 15.0, 20.0);
 
 }
 
 //**************************************************************************************************************************
 
 static int runAsRoot(NSString * thePath, NSArray * theArguments, mode_t permissions) {
-	return runAsRootWithConfigNameAndLocCodeAndManagementPasswordReturnOutput(thePath, theArguments, permissions, nil, 0, nil, nil, nil, 0.0, 0.0);
+	return runAsRootWithConfigNameAndLocCodeAndManagementPasswordReturnOutput(thePath, theArguments, permissions, nil, 0, nil, nil, nil, nil, 0.0, 0.0);
 }
 
 static int runScriptAsRoot(NSString * thePath, NSArray * theArguments, mode_t permissions) {
-	return runAsRootWithConfigNameAndLocCodeAndManagementPasswordReturnOutput(thePath, theArguments, permissions, nil, 0, nil, nil, nil, 15.0, 20.0);
+	return runScriptAsRootWithConfigNameAndLocCode(thePath, theArguments, permissions, nil, 0);
 }
 
 //**************************************************************************************************************************
 
 static int runAsRootReturnOutput(NSString * thePath, NSArray * theArguments, mode_t permissions, NSString ** stdOut, NSString ** stdErr) {
-    return runAsRootWithConfigNameAndLocCodeAndManagementPasswordReturnOutput(thePath, theArguments, permissions, nil, 0, nil, stdOut, stdErr, 0.0, 0.0);
+    return runAsRootWithConfigNameAndLocCodeAndManagementPasswordReturnOutput(thePath, theArguments, permissions, nil, 0, nil, nil, stdOut, stdErr, 0.0, 0.0);
 }
 
 //**************************************************************************************************************************
@@ -3301,7 +3303,7 @@ static int startVPN(NSString * configFile,
 
     // Do not disable logging if starting when computer starts
     if (  (bitMask & OPENVPNSTART_NOT_WHEN_COMPUTER_STARTS) == 0  ) {
-        bitMask = bitMask & ( ~ OPENVPNSTART_DISABLE_LOGGING );
+        bitMask = bitMask & ( ~ (OPENVPNSTART_DISABLE_LOGGING | OPENVPNSTART_USE_HARDWARE_ADDRESS) );
         Log(@"Warning: The bitMask setting to disable OpenVPN logging is being ignored because the configuration is starting when the computer starts");
     }
     // Determine path to the configuration file and the --cd folder
@@ -3914,7 +3916,10 @@ static int startVPN(NSString * configFile,
         }
     }
 
-    status = runAsRootWithConfigNameAndLocCodeAndManagementPasswordReturnOutput(openvpnPath, arguments, 0755, configFile, 0, managementPassword, nil, nil, 0.0, 0.0);
+    // Use the process environment, not --setenv, so a profile cannot grant itself consent.
+    NSDictionary * openvpnEnvironment = (bitMask & OPENVPNSTART_USE_HARDWARE_ADDRESS)
+        ? @{@"TUNNELBLICK_USE_HARDWARE_ADDRESS": @"1"} : nil;
+    status = runAsRootWithConfigNameAndLocCodeAndManagementPasswordReturnOutput(openvpnPath, arguments, 0755, configFile, 0, managementPassword, openvpnEnvironment, nil, nil, 0.0, 0.0);
 
     NSMutableString * displayCmdLine = [NSMutableString stringWithFormat: @"     %@", openvpnPath];
     unsigned i;

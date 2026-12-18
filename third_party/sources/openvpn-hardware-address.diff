@@ -1,0 +1,62 @@
+--- a/src/openvpn/ssl.c
++++ b/src/openvpn/ssl.c
+@@ -57,4 +57,7 @@
+ #include "ssl.h"
++#ifdef TARGET_DARWIN
++#include <SystemConfiguration/SystemConfiguration.h>
++#endif
+ #include "ssl_verify.h"
+ #include "ssl_backend.h"
+ #include "ssl_ncp.h"
+@@ -1899,3 +1902,35 @@
++#ifdef TARGET_DARWIN
++static void
++push_hardware_address(struct buffer *out, const char *iface)
++{
++    CFArrayRef interfaces = SCNetworkInterfaceCopyAll();
++    if (!interfaces)
++    {
++        return;
++    }
++
++    for (CFIndex i = 0; i < CFArrayGetCount(interfaces); ++i)
++    {
++        SCNetworkInterfaceRef interface = CFArrayGetValueAtIndex(interfaces, i);
++        CFStringRef name = SCNetworkInterfaceGetBSDName(interface);
++        char bsd_name[IFNAMSIZ];
++        if (name && CFStringGetCString(name, bsd_name, sizeof(bsd_name), kCFStringEncodingASCII)
++            && strcmp(bsd_name, iface) == 0)
++        {
++            CFStringRef address = SCNetworkInterfaceGetHardwareAddressString(interface);
++            char mac[sizeof("00:00:00:00:00:00")];
++            if (address && CFStringGetLength(address) == sizeof(mac) - 1
++                && CFStringGetCString(address, mac, sizeof(mac), kCFStringEncodingASCII))
++            {
++                buf_printf(out, "IV_HWADDR=%s\n", mac);
++            }
++            break;
++        }
++    }
++    CFRelease(interfaces);
++}
++#endif
++
+ static char *
+ read_string_alloc(struct buffer *buf)
+ {
+@@ -2047,4 +2082,15 @@
++#ifdef TARGET_DARWIN
++            const char *use_hardware = getenv("TUNNELBLICK_USE_HARDWARE_ADDRESS");
++            if (use_hardware && strcmp(use_hardware, "1") == 0)
++            {
++                if (rgi.flags & RGI_IFACE_DEFINED)
++                {
++                    push_hardware_address(&out, rgi.iface);
++                }
++            }
++            else
++#endif
+             if (rgi.flags & RGI_HWADDR_DEFINED)
+             {
+                 buf_printf(&out, "IV_HWADDR=%s\n", format_hex_ex(rgi.hwaddr, 6, 0, 1, ":", &gc));
+             }

@@ -86,6 +86,7 @@
                 <outlet property="soundOnDisconnectButton" destination="1007" id="1028"/>
                 <outlet property="soundTabViewItem" destination="789" id="822"/>
                 <outlet property="tabView" destination="3" id="118"/>
+                <outlet property="useHardwareAddressCheckbox" destination="1061" id="1063"/>
                 <outlet property="useRouteUpInsteadOfUpCheckbox" destination="784" id="788"/>
                 <outlet property="whenChangesToAnythingElseTF" destination="549" id="554"/>
                 <outlet property="whenChangesToAnythingElseTFC" destination="550" id="551"/>
@@ -217,7 +218,7 @@
                                             </connections>
                                         </button>
                                         <popUpButton verticalHuggingPriority="750" id="715" customClass="TBPopUpButton">
-                                            <rect key="frame" x="6" y="261" width="313" height="26"/>
+                                            <rect key="frame" x="6" y="251" width="313" height="26"/>
                                             <autoresizingMask key="autoresizingMask" flexibleMaxX="YES" flexibleMinY="YES"/>
                                               <popUpButtonCell key="cell" type="push" title="Load Tun automatically$" bezelStyle="rounded" alignment="left" lineBreakMode="truncatingTail" state="on" borderStyle="borderAndBezel" imageScaling="proportionallyDown" inset="2" selectedItem="726" id="722">
                                                 <behavior key="behavior" lightByBackground="YES" lightByGray="YES"/>
@@ -247,7 +248,7 @@
                                             </connections>
                                         </popUpButton>
                                         <popUpButton verticalHuggingPriority="750" id="716" customClass="TBPopUpButton">
-                                            <rect key="frame" x="6" y="230" width="313" height="26"/>
+                                            <rect key="frame" x="6" y="220" width="313" height="26"/>
                                             <autoresizingMask key="autoresizingMask" flexibleMaxX="YES" flexibleMinY="YES"/>
                                             <popUpButtonCell key="cell" type="push" title="Load Tap automatically$" bezelStyle="rounded" alignment="left" lineBreakMode="truncatingTail" state="on" borderStyle="borderAndBezel" imageScaling="proportionallyDown" inset="2" selectedItem="719" id="717">
                                                 <behavior key="behavior" lightByBackground="YES" lightByGray="YES"/>
@@ -339,6 +340,17 @@
                                             </buttonCell>
                                             <connections>
                                                 <action selector="keepConnectedCheckboxWasClicked:" target="-2" id="1032"/>
+                                            </connections>
+                                        </button>
+                                        <button id="1061" customClass="TBButton">
+                                            <rect key="frame" x="15" y="281" width="761" height="18"/>
+                                            <autoresizingMask key="autoresizingMask" flexibleMaxX="YES" flexibleMinY="YES"/>
+                                            <buttonCell key="cell" type="check" title="Use the hardware MAC address for IV_HWADDR$" bezelStyle="regularSquare" imagePosition="left" alignment="left" inset="2" id="1062">
+                                                <behavior key="behavior" changeContents="YES" doesNotDimImage="YES" lightByContents="YES"/>
+                                                <font key="font" metaFont="system"/>
+                                            </buttonCell>
+                                            <connections>
+                                                <action selector="useHardwareAddressCheckboxWasClicked:" target="-2" id="1064"/>
                                             </connections>
                                         </button>
                                         <button id="FCu-cG-Y2S" customClass="TBButton">

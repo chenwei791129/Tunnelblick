@@ -2346,6 +2346,7 @@ static BOOL firstTimeShowingWindow = TRUE;
                    && [gTbDefaults canChangeValueForKey: ossKey]
                    && [self oneConfigurationIsSelected]);
     [[configurationsPrefsView whenToConnectPopUpButton] setEnabled: enable];
+    [settingsSheetWindowController setupHardwareAddressCheckbox];
 }
 
 -(void) validateWhenToConnect: (VPNConnection *) connection {
@@ -2609,6 +2610,7 @@ static BOOL firstTimeShowingWindow = TRUE;
              [[configurationsPrefsView whenToConnectPopUpButton] selectItemAtIndex: (int)oldValue];
             selectedWhenToConnectIndex = oldValue;
             TBLog(@"DB-AA", @"setSelectedWhenToConnectIndex: authorization needed, so detaching new thread to do that");
+            [settingsSheetWindowController setupHardwareAddressCheckbox];
             [NSThread detachNewThreadSelector: @selector(authorizeAndSetWhenToConnect:) toTarget: self withObject: connection];
         }
     }
@@ -2742,6 +2744,8 @@ static BOOL firstTimeShowingWindow = TRUE;
     NSString * newName = [self nameForRow: newValue];
 
     if (  [newName isEqualToString: previouslySelectedNameOnLeftNavList]  ) {
+        // The first selected row can stay the same as the selection expands or shrinks.
+        [settingsSheetWindowController setupHardwareAddressCheckbox];
         return;
     }
 

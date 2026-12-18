@@ -183,6 +183,8 @@ struct Statistics {
 -(void)             updateStatisticsDisplay;
 
 -(NSString *)       configPath;
+-(BOOL)             useHardwareAddress;
+-(void)             setUseHardwareAddress: (BOOL) useHardwareAddress;
 
 -(BOOL)				configurationIsSecureOrMatchesShadowCopy;
 

@@ -1086,6 +1086,9 @@ TBSYNTHESIZE_OBJECT(retain, NSDate       *, lastCheckNow,              setLastCh
             NSString * key;
             NSEnumerator * e = [dict keyEnumerator];
             while (  (key = [e nextObject])  ) {
+                if (  [key hasSuffix: HARDWARE_ADDRESS_CONSENT_SUFFIX]  ) {
+                    continue;
+                }
                 if (  [gTbDefaults canChangeValueForKey: key]  ) {
                     id oldValue = [gTbDefaults objectForKey: key];
                     id newValue = [dict objectForKey: key];
@@ -5723,6 +5726,9 @@ static BOOL runningHookupThread = FALSE;
         NSString * key;
         NSEnumerator * e = [dict keyEnumerator];
         while (  (key = [e nextObject])  ) {
+            if (  [key hasSuffix: HARDWARE_ADDRESS_CONSENT_SUFFIX]  ) {
+                continue;
+            }
             id obj = [dict objectForKey: key];
             if (  obj  ) {
                 if (  onlyIfNotSetAlready  ) {
@@ -5795,7 +5801,8 @@ static BOOL runningHookupThread = FALSE;
         NSEnumerator * e = [dict keyEnumerator];
         NSString * key;
         while (  (key = [e nextObject])  ) {
-            if (   [key isNotEqualTo: @"remove"]
+            if (   ! [key hasSuffix: HARDWARE_ADDRESS_CONSENT_SUFFIX]
+                && [key isNotEqualTo: @"remove"]
                 && [key isNotEqualTo: @"always-set"]
                 && [key isNotEqualTo: @"set-only-if-not-present"]  ) {
                 id obj = [dict objectForKey: key];

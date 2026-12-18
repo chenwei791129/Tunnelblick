@@ -189,6 +189,16 @@ TBSYNTHESIZE_OBJECT_SET(retain, NSDictionary *, primaryPreferencesCache, setPrim
     return value;
 }
 
+-(id) localObjectForKey: (NSString *) key {
+
+    // Consent must come from this user's application domain, not a managed or fallback domain.
+    if (  ! [self canChangeValueForKey: key]  ) {
+        return nil;
+    }
+    NSString * domain = [[NSBundle mainBundle] bundleIdentifier];
+    return [[userDefaults persistentDomainForName: domain] objectForKey: key];
+}
+
 -(id) objectForKey: (NSString *) key {
 
     NSDictionary * primary = self.primaryPreferencesCache;
@@ -411,7 +421,8 @@ TBSYNTHESIZE_OBJECT_SET(retain, NSDictionary *, primaryPreferencesCache, setPrim
     
     // Returns YES if key's value can be modified, NO if it can't
     if (   ([self primaryObjectForKey: key wildcards: YES] != nil)
-        || ([self forcedObjectForKey:  key] != nil)  ) {
+        || ([self forcedObjectForKey:  key] != nil)
+        || ([key hasSuffix: HARDWARE_ADDRESS_CONSENT_SUFFIX] && [userDefaults objectIsForcedForKey: key])  ) {
         return NO;
     }
     
@@ -659,8 +670,14 @@ TBSYNTHESIZE_OBJECT_SET(retain, NSDictionary *, primaryPreferencesCache, setPrim
     while (  (preferenceSuffix = [arrayEnum nextObject])  ) {
         NSString * sourceKey = [sourceDisplayName stringByAppendingString: preferenceSuffix];
         NSString * targetKey = [targetDisplayName stringByAppendingString: preferenceSuffix];
-        id obj;
-        if (  (obj = [userDefaults objectForKey: sourceKey])  ) {
+        BOOL isConsent = [preferenceSuffix isEqualToString: HARDWARE_ADDRESS_CONSENT_SUFFIX];
+        if (  isConsent && ! [self canChangeValueForKey: targetKey]  ) {
+            continue;
+        }
+        id obj = (  isConsent
+                  ? [self localObjectForKey: sourceKey]
+                  : [userDefaults objectForKey: sourceKey]);
+        if (  obj  ) {
             if (  [self canChangeValueForKey: targetKey]  ) {
                 [userDefaults setObject: obj forKey: targetKey];
             } else {
@@ -700,6 +717,10 @@ TBSYNTHESIZE_OBJECT_SET(retain, NSDictionary *, primaryPreferencesCache, setPrim
     NSEnumerator * arrayEnum = [gConfigurationPreferences objectEnumerator];
     NSString * preferenceSuffix;
     while (  (preferenceSuffix = [arrayEnum nextObject])  ) {
+        // A duplicate needs its own consent to share the hardware address.
+        if (  [preferenceSuffix isEqualToString: HARDWARE_ADDRESS_CONSENT_SUFFIX]  ) {
+            continue;
+        }
         NSString * sourceKey = [sourceDisplayName stringByAppendingString: preferenceSuffix];
         NSString * targetKey = [targetDisplayName stringByAppendingString: preferenceSuffix];
         id obj;
@@ -722,6 +743,11 @@ TBSYNTHESIZE_OBJECT_SET(retain, NSDictionary *, primaryPreferencesCache, setPrim
     NSString * preferenceSuffix;
     while (  (preferenceSuffix = [arrayEnum nextObject])  ) {
         NSString * key = [displayName stringByAppendingString: preferenceSuffix];
+        // Remove only the local consent. A managed value is not ours to move or delete.
+        if (  [preferenceSuffix isEqualToString: HARDWARE_ADDRESS_CONSENT_SUFFIX]  ) {
+            [userDefaults removeObjectForKey: key];
+            continue;
+        }
         if (  [userDefaults objectForKey: key]  ) {
             if (  [self canChangeValueForKey: key]  ) {
                 [userDefaults removeObjectForKey: key];

@@ -2857,6 +2857,9 @@ TBSYNTHESIZE_NONOBJECT(BOOL, multipleConfigurations, setMultipleConfigurations)
                 NSString * targetDisplayName   = [lastPartOfPath(target) stringByDeletingPathExtension];
                 NSString * targetLocalizedName = [gMC localizedNameforDisplayName: targetDisplayName tblkPath: target];
                 [installerErrorMessages appendString: [NSString stringWithFormat: NSLocalizedString(@"Unable to uninstall the '%@' configuration\n", @"Window text"), targetLocalizedName]];
+            } else {
+                NSString * targetDisplayName = [lastPartOfPath(target) stringByDeletingPathExtension];
+                [gTbDefaults removeObjectForKey: [targetDisplayName stringByAppendingString: HARDWARE_ADDRESS_CONSENT_SUFFIX]];
             }
         }
 
@@ -3698,6 +3701,9 @@ done:
     // Delete the shadow copy and the private copy
     NSArray * arguments = @[@"safeDelete", displayName];
     int status = runOpenvpnstart(arguments, nil, nil);
+    if (  status == 0 && ! [displayName hasSuffix: @"/"]  ) {
+        [gTbDefaults removeObjectForKey: [displayName stringByAppendingString: HARDWARE_ADDRESS_CONSENT_SUFFIX]];
+    }
     return (status == 0);
 }
 
