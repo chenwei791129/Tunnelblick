@@ -1,0 +1,102 @@
+name: Build IV_HWADDR DMG
+
+on:
+  push:
+    branches: [ci/iv-hwaddr-dmg]
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: macos-15-intel
+    timeout-minutes: 90
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_26.0.1.app/Contents/Developer
+      SOURCE_SHA: 937d415c87e6965b743460dc418a49e8b0325a39
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4
+        with:
+          ref: ${{ env.SOURCE_SHA }}
+          persist-credentials: false
+
+      - name: Install build tools
+        run: |
+          xcodebuild -version
+          brew install autoconf libtool
+          cd "$RUNNER_TEMP"
+          package=automake-1.16.5
+          curl -fsSLO "https://ftp.gnu.org/gnu/automake/$package.tar.xz"
+          sha=f01d58cd6d9d77fbdca9eb4bbd5ead1988228fdb73d6f7a201f5f8d6b118b469
+          echo "$sha  $package.tar.xz" | shasum -a 256 -c
+          tar -xf "$package.tar.xz"
+          cd "$package"
+          ./configure --prefix="$RUNNER_TEMP/autotools"
+          make -j "$(sysctl -n hw.ncpu)"
+          make install
+          echo "$RUNNER_TEMP/autotools/bin" >> "$GITHUB_PATH"
+
+      - name: Prepare OpenVPN and generate the missing 2.5 Makefile.in
+        working-directory: third_party
+        run: |
+          make clean
+          set -o pipefail
+          make XCODE_VERSION_MAJOR=2600 built-openvpn-prepare 2>&1 |
+            tee prepare.log
+          # Some patch and checksum failures only emit an Xcode diagnostic.
+          if grep '^error:' prepare.log; then exit 1; fi
+          cd build/openvpn/openvpn-2.5_git_37160ee/openvpn
+          automake src/openvpn/Makefile
+          test -s src/openvpn/Makefile.in
+          # Keep the prepared sources when Xcode starts the third-party build.
+          touch "$GITHUB_WORKSPACE/third_party/do-not-clean"
+
+      - name: Build Universal Release
+        working-directory: tunnelblick
+        env:
+          # Do not apply Intel-specific LZ4 compiler flags to the arm64 slice.
+          JCC_ERRATUM: '0'
+        run: |
+          xcodebuild -project Tunnelblick.xcodeproj -target Tunnelblick \
+            -configuration Release SYMROOT="$PWD/build" OBJROOT="$PWD/build" \
+            ARCHS="x86_64 arm64" ARCHS_STANDARD="x86_64 arm64" \
+            ONLY_ACTIVE_ARCH=NO CODE_SIGNING_ALLOWED=NO build
+
+      - name: Verify the signed DMG and bundled OpenVPN versions
+        working-directory: tunnelblick
+        run: |
+          dmg=build/Release/Signed/Tunnelblick.dmg
+          hdiutil verify "$dmg"
+          codesign --verify --verbose "$dmg"
+          mountpoint=$(mktemp -d)
+          hdiutil attach -readonly -nobrowse -mountpoint "$mountpoint" "$dmg"
+          trap 'hdiutil detach "$mountpoint"; rmdir "$mountpoint"' EXIT
+          app="$mountpoint/Tunnelblick.app"
+          codesign --verify --verbose "$app"
+          check_archs() {
+            case "$(lipo -archs "$1")" in
+              'x86_64 arm64'|'arm64 x86_64') ;;
+              *) echo "::error::Not a universal binary: $1"; exit 1 ;;
+            esac
+          }
+          check_archs "$app/Contents/MacOS/Tunnelblick"
+          versions="$app/Contents/Resources/openvpn"
+          for source in ../third_party/sources/openvpn/openvpn-*; do
+            for binary in "$versions/${source##*/}"-*/openvpn; do
+              check_archs "$binary"
+              check_archs "${binary%/*}/openvpn-down-root.so"
+              "$binary" --use-real-mac-address-as-iv-hwaddr --version
+            done
+          done
+          file="Tunnelblick-$(cat TBVersionString.txt)-${SOURCE_SHA:0:8}.dmg"
+          mkdir "$RUNNER_TEMP/dmg"
+          cp "$dmg" "$RUNNER_TEMP/dmg/$file"
+          cd "$RUNNER_TEMP/dmg"
+          shasum -a 256 "$file" > "$file.sha256"
+
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: tunnelblick-iv-hwaddr
+          path: ${{ runner.temp }}/dmg/
+          if-no-files-found: error
+          compression-level: 0
