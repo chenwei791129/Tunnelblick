@@ -1126,7 +1126,6 @@ static int runAsRootWithConfigNameAndLocCodeAndManagementPasswordReturnOutput(NS
                                                                               NSString      * configName,
                                                                               unsigned        configLocCode,
                                                                               NSString      * managementPassword,
-                                                                              NSDictionary  * additionalEnvironment,
                                                                               NSString     ** stdOutPtr,
                                                                               NSString     ** stdErrPtr,
                                                                               NSTimeInterval  terminationTimeout,
@@ -1199,7 +1198,7 @@ static int runAsRootWithConfigNameAndLocCodeAndManagementPasswordReturnOutput(NS
 
         [task setCurrentDirectoryPath: @"/private/tmp"];
 
-        [task setEnvironment: getSafeEnvironment(configName, configLocCode, additionalEnvironment)];
+        [task setEnvironment: getSafeEnvironment(configName, configLocCode, nil)];
 
         NSError * error = nil;
         if (  ! [task tbLaunchAndWaitUntilDoneWithTerminationTimeout: terminationTimeout
@@ -1233,14 +1232,14 @@ static int runAsRootWithConfigNameAndLocCodeAndManagementPasswordReturnOutput(NS
 // stdout pipe open and the daemon's drain never ends.
 static int runScriptAsRootWithConfigNameAndLocCode(NSString * thePath, NSArray * theArguments, mode_t permissions, NSString * configName, unsigned configLocCode) {
 
-    return runAsRootWithConfigNameAndLocCodeAndManagementPasswordReturnOutput(thePath, theArguments, permissions, configName, configLocCode, nil, nil, nil, nil, 15.0, 20.0);
+    return runAsRootWithConfigNameAndLocCodeAndManagementPasswordReturnOutput(thePath, theArguments, permissions, configName, configLocCode, nil, nil, nil, 15.0, 20.0);
 
 }
 
 //**************************************************************************************************************************
 
 static int runAsRoot(NSString * thePath, NSArray * theArguments, mode_t permissions) {
-	return runAsRootWithConfigNameAndLocCodeAndManagementPasswordReturnOutput(thePath, theArguments, permissions, nil, 0, nil, nil, nil, nil, 0.0, 0.0);
+	return runAsRootWithConfigNameAndLocCodeAndManagementPasswordReturnOutput(thePath, theArguments, permissions, nil, 0, nil, nil, nil, 0.0, 0.0);
 }
 
 static int runScriptAsRoot(NSString * thePath, NSArray * theArguments, mode_t permissions) {
@@ -1250,7 +1249,7 @@ static int runScriptAsRoot(NSString * thePath, NSArray * theArguments, mode_t pe
 //**************************************************************************************************************************
 
 static int runAsRootReturnOutput(NSString * thePath, NSArray * theArguments, mode_t permissions, NSString ** stdOut, NSString ** stdErr) {
-    return runAsRootWithConfigNameAndLocCodeAndManagementPasswordReturnOutput(thePath, theArguments, permissions, nil, 0, nil, nil, stdOut, stdErr, 0.0, 0.0);
+    return runAsRootWithConfigNameAndLocCodeAndManagementPasswordReturnOutput(thePath, theArguments, permissions, nil, 0, nil, stdOut, stdErr, 0.0, 0.0);
 }
 
 //**************************************************************************************************************************
@@ -3269,7 +3268,8 @@ static int startVPN(NSString * configFile,
     // Returns OPENVPNSTART_COULD_NOT_START_OPENVPN (having output a message to stderr) if any other error occurs
 
     NSString * folderPath = nil;
-    if (  [openvpnVersion hasSuffix: SUFFIX_FOR_OPENVPN_BINARY_IN_L_AS_T_OPENVPN]  ) {
+    BOOL externalOpenvpn = [openvpnVersion hasSuffix: SUFFIX_FOR_OPENVPN_BINARY_IN_L_AS_T_OPENVPN];
+    if (  externalOpenvpn  ) {
         openvpnVersion = [openvpnVersion substringToIndex: [openvpnVersion length] - [SUFFIX_FOR_OPENVPN_BINARY_IN_L_AS_T_OPENVPN length]];
         folderPath = L_AS_T_OPENVPN;
     } else {
@@ -3461,6 +3461,11 @@ static int startVPN(NSString * configFile,
     [arguments addObject: @"--setenv"];
     [arguments addObject: @"IV_SSO"];
     [arguments addObject: @"webauth,crtext"];
+
+    if (   ! externalOpenvpn
+        && (bitMask & OPENVPNSTART_USE_HARDWARE_ADDRESS) != 0  ) {
+        [arguments addObject: @"--use-real-mac-address-as-iv-hwaddr"];
+    }
 
     if (  (bitMask & OPENVPNSTART_TEST_MTU) != 0  ) {
         [arguments addObject: @"--mtu-test"];
@@ -3916,10 +3921,7 @@ static int startVPN(NSString * configFile,
         }
     }
 
-    // Use the process environment, not --setenv, so a profile cannot grant itself consent.
-    NSDictionary * openvpnEnvironment = (bitMask & OPENVPNSTART_USE_HARDWARE_ADDRESS)
-        ? @{@"TUNNELBLICK_USE_HARDWARE_ADDRESS": @"1"} : nil;
-    status = runAsRootWithConfigNameAndLocCodeAndManagementPasswordReturnOutput(openvpnPath, arguments, 0755, configFile, 0, managementPassword, openvpnEnvironment, nil, nil, 0.0, 0.0);
+    status = runAsRootWithConfigNameAndLocCodeAndManagementPasswordReturnOutput(openvpnPath, arguments, 0755, configFile, 0, managementPassword, nil, nil, 0.0, 0.0);
 
     NSMutableString * displayCmdLine = [NSMutableString stringWithFormat: @"     %@", openvpnPath];
     unsigned i;

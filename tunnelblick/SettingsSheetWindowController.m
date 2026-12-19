@@ -637,10 +637,10 @@ TBSYNTHESIZE_OBJECT_GET(retain, TBButton *, authenticateOnConnectCheckbox)
     
     [useHardwareAddressCheckbox
      setTitle: NSLocalizedString(@"Use the hardware MAC address for IV_HWADDR", @"Checkbox name")
-    infoTitle: attributedStringFromHTML(NSLocalizedString(@"<p>With push-peer-info enabled, this sends the hardware MAC address of the default route’s network interface to the VPN server instead of the current address.</p>\n"
+    infoTitle: attributedStringFromHTML(NSLocalizedString(@"<p>With push-peer-info enabled, this sends the VPN server the IPv4 default route interface’s hardware MAC address instead of its current MAC address.</p>\n"
                                                           @"<p><strong>Privacy:</strong> This lets the server recognize your device across networks. It does not change your Private Wi-Fi Address setting.</p>\n"
                                                           @"<p>Select one configuration at a time. Changes take effect after disconnecting and connecting again.</p>\n"
-                                                          @"<p>This option is not available for connections made when the computer starts. If you edit or replace the configuration file, check this box again.</p>",
+                                                          @"<p>This option requires a bundled version of OpenVPN and is not available for connections made when the computer starts. If you edit or replace the configuration file, check this box again.</p>",
                                                           @"HTML info for the hardware MAC address checkbox."))];
 
 	[keepConnectedCheckbox
@@ -1391,6 +1391,7 @@ TBSYNTHESIZE_OBJECT_GET(retain, TBButton *, authenticateOnConnectCheckbox)
 -(BOOL) canChangeHardwareAddressPreference {
     if (   ! connection
         || ! [gMC.logScreen oneConfigurationIsSelected]
+        || ! [gMC.logScreen selectedOpenvpnIsBundled]
         || ! [TBOperationQueue shouldUIBeEnabledForDisplayName: configurationName]
         || ! [gTbDefaults canChangeValueForKey: [configurationName stringByAppendingString: HARDWARE_ADDRESS_CONSENT_SUFFIX]]  ) {
         return NO;

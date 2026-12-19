@@ -59,6 +59,7 @@
     SettingsSheetWindowController * settingsSheetWindowController;
     
     NSUInteger                     selectedWhenToConnectIndex;
+    BOOL                           selectedOpenvpnIsBundled;
     
     IBOutlet NSNumber            * selectedSetNameserverIndex;
     IBOutlet NSNumber            * selectedPerConfigOpenvpnVersionIndex;
@@ -213,6 +214,7 @@ TBPROPERTY_READONLY(ConfigurationsView *, configurationsPrefsView)
 TBPROPERTY(NSString *, previouslySelectedNameOnLeftNavList, setPreviouslySelectedNameOnLeftNavList)
 
 TBPROPERTY_READONLY(NSUInteger, selectedWhenToConnectIndex)
+TBPROPERTY_READONLY(BOOL, selectedOpenvpnIsBundled)
 
 TBPROPERTY_READONLY(SettingsSheetWindowController *, settingsSheetWindowController)
 

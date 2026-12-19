@@ -129,6 +129,7 @@ TBSYNTHESIZE_OBJECT(retain, NSNumber *, selectedAppearanceConnectionWindowDispla
 TBSYNTHESIZE_OBJECT(retain, NSNumber *, selectedAppearanceConnectionWindowScreenIndex, setSelectedAppearanceConnectionWindowScreenIndexDirect)
 
 TBSYNTHESIZE_NONOBJECT_GET(NSUInteger, selectedWhenToConnectIndex)
+TBSYNTHESIZE_NONOBJECT_GET(BOOL, selectedOpenvpnIsBundled)
 
 -(void) dealloc {
 	
@@ -643,6 +644,7 @@ static BOOL firstTimeShowingWindow = TRUE;
     [self setSelectedPerConfigOpenvpnVersionIndexDirect: [NSNumber numberWithInteger: NSNotFound]];
     [self setSelectedLoggingLevelIndexDirect:            [NSNumber numberWithInteger: NSNotFound]];
     selectedWhenToConnectIndex     = NSNotFound;
+    selectedOpenvpnIsBundled       = NO;
 
     [leftNavDisplayNames                  release];
     leftNavDisplayNames                 = nil;
@@ -881,8 +883,7 @@ static BOOL firstTimeShowingWindow = TRUE;
 
 -(void) setupPerConfigOpenvpnVersion: (VPNConnection *) connection
 {
-    
-	if (  ! connection  ) {
+    if (  ! connection || [self selectedConnection] != connection  ) {
         return;
     }
     
@@ -924,6 +925,9 @@ static BOOL firstTimeShowingWindow = TRUE;
     [self setSelectedPerConfigOpenvpnVersionIndex: [NSNumber numberWithInteger: listIx]];
     
     [[configurationsPrefsView perConfigOpenvpnVersionButton] setEnabled: [gTbDefaults canChangeValueForKey: key]];
+    selectedOpenvpnIsBundled = (   versionIx != NSNotFound
+                               && ! [[versionNames objectAtIndex: versionIx] hasSuffix: SUFFIX_FOR_OPENVPN_BINARY_IN_L_AS_T_OPENVPN]  );
+    [settingsSheetWindowController setupHardwareAddressCheckbox];
 }
 
 

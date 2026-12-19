@@ -1,3 +1,56 @@
+--- a/src/openvpn/options.h
++++ b/src/openvpn/options.h
+@@ -687,3 +687,4 @@
+     bool push_peer_info;
+-
++    bool use_real_mac_address_as_iv_hwaddr;
++
+     bool tls_exit;
+--- a/src/openvpn/ssl_common.h
++++ b/src/openvpn/ssl_common.h
+@@ -340,2 +340,3 @@
+     int push_peer_info_detail;
++    bool use_real_mac_address_as_iv_hwaddr;
+     int transition_window;
+--- a/src/openvpn/init.c
++++ b/src/openvpn/init.c
+@@ -3325,2 +3325,3 @@
+     to.mode = options->mode;
++    to.use_real_mac_address_as_iv_hwaddr = options->use_real_mac_address_as_iv_hwaddr;
+     to.pull = options->pull;
+--- a/src/openvpn/options.c
++++ b/src/openvpn/options.c
+@@ -265,2 +265,6 @@
+     "--push-peer-info : (client only) push client info to server.\n"
++#ifdef TARGET_DARWIN
++    "--use-real-mac-address-as-iv-hwaddr : Use the hardware MAC for IV_HWADDR with\n"
++    "                  --push-peer-info (macOS, command line only).\n"
++#endif
+     "--setenv name value : Set a custom environmental variable to pass to script.\n"
+@@ -5632,3 +5636,4 @@
+-    if (!file)
++    const bool from_command_line = !file;
++    if (from_command_line)
+     {
+         file = "[CMD-LINE]";
+@@ -8862,5 +8867,17 @@
++#ifdef TARGET_DARWIN
++    else if (streq(p[0], "use-real-mac-address-as-iv-hwaddr") && !p[1])
++    {
++        VERIFY_PERMISSION(OPT_P_GENERAL);
++        if (!from_command_line)
++        {
++            msg(msglevel, "--%s is only allowed on the command line", p[0]);
++            goto err;
++        }
++        options->use_real_mac_address_as_iv_hwaddr = true;
++    }
++#endif
+     else if (streq(p[0], "push-peer-info") && !p[1])
+     {
+         VERIFY_PERMISSION(OPT_P_GENERAL);
+         options->push_peer_info = true;
+     }
 --- a/src/openvpn/ssl.c
 +++ b/src/openvpn/ssl.c
 @@ -57,4 +57,7 @@
@@ -44,10 +97,9 @@
  static char *
  read_string_alloc(struct buffer *buf)
  {
-@@ -2047,4 +2082,15 @@
+@@ -2047,4 +2082,14 @@
 +#ifdef TARGET_DARWIN
-+            const char *use_hardware = getenv("TUNNELBLICK_USE_HARDWARE_ADDRESS");
-+            if (use_hardware && strcmp(use_hardware, "1") == 0)
++            if (session->opt->use_real_mac_address_as_iv_hwaddr)
 +            {
 +                if (rgi.flags & RGI_IFACE_DEFINED)
 +                {
