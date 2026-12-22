@@ -13,7 +13,7 @@ jobs:
     timeout-minutes: 90
     env:
       DEVELOPER_DIR: /Applications/Xcode_26.0.1.app/Contents/Developer
-      SOURCE_SHA: 937d415c87e6965b743460dc418a49e8b0325a39
+      SOURCE_SHA: 0d2b9efc09c6608bb8349bf69ecaf7731ae0b664
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4
         with:
@@ -81,11 +81,17 @@ jobs:
           }
           check_archs "$app/Contents/MacOS/Tunnelblick"
           versions="$app/Contents/Resources/openvpn"
+          config="$RUNNER_TEMP/iv-hwaddr.ovpn"
+          echo 'use-real-mac-address-as-iv-hwaddr' > "$config"
           for source in ../third_party/sources/openvpn/openvpn-*; do
             for binary in "$versions/${source##*/}"-*/openvpn; do
               check_archs "$binary"
               check_archs "${binary%/*}/openvpn-down-root.so"
-              "$binary" --use-real-mac-address-as-iv-hwaddr --version
+              "$binary" --config "$config" --version
+              if "$binary" --use-real-mac-address-as-iv-hwaddr --version; then
+                echo "::error::Direct command-line option accepted by $binary"
+                exit 1
+              fi
             done
           done
           file="Tunnelblick-$(cat TBVersionString.txt)-${SOURCE_SHA:0:8}.dmg"
